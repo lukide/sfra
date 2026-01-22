@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-DIAGNOSTIX 2077 | SFRA ANALYZER</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Roboto+Mono:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050a0e;
+            --panel-bg: rgba(10, 20, 30, 0.85);
+            --neon-cyan: #00f0ff;
+            --neon-yellow: #fcee0a;
+            --neon-pink: #ff003c;
+            --text-main: #e0e6ed;
+            --grid-line: #1a2b3c;
+            --success: #00ff9f;
+            --warning: #fcee0a;
+            --danger: #ff003c;
+        }
+
+        * {
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-cyan) var(--bg-color);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Roboto Mono', monospace;
+            overflow-x: hidden;
+            background-image:
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* --- TYPOGRAPHY & GLITCH --- */
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        .glitch-text {
+            position: relative;
+            color: var(--neon-cyan);
+            text-shadow: 2px 2px var(--neon-pink);
+        }
+
+        /* --- LAYOUT --- */
+        .app-container {
+            display: grid;
+            grid-template-areas:
+                "header header"
+                "main sidebar"
+                "bands details";
+            grid-template-rows: auto 1fr auto;
+            grid-template-columns: 3fr 1fr;
+            height: 100vh;
+            gap: 15px;
+            padding: 15px;
+        }
+
+        /* --- HEADER --- */
+        .cyber-header {
+            grid-area: header;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--neon-cyan);
+            padding-bottom: 10px;
+            background: linear-gradient(90deg, rgba(0, 240, 255, 0.1), transparent);
+        }
+
+        /* --- MAIN CHART AREA --- */
+        .main-display {
+            grid-area: main;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            padding: 10px;
+            background: rgba(0, 240, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--grid-line);
+        }
+
+        #main-chart {
+            flex-grow: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- SIDEBAR / CONTROLS --- */
+        .control-panel {
+            grid-area: sidebar;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-pink);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .cyber-btn {
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            padding: 10px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cyber-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .cyber-btn.danger {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+        }
+
+        .cyber-btn.danger:hover {
+            background: var(--neon-pink);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-pink);
+        }
+
+        /* Custom File Input */
+        .file-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: block;
+            padding: 15px;
+            border: 1px dashed var(--neon-yellow);
+            color: var(--neon-yellow);
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .file-label:hover {
+            background: rgba(252, 238, 10, 0.1);
+            box-shadow: 0 0 10px var(--neon-yellow);
+        }
+
+        /* --- BAND ANALYSIS (SPARKLINES) --- */
+        .bands-panel {
+            grid-area: bands;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            height: 200px;
+        }
+
+        .band-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--grid-line);
+            display: flex;
+            flex-direction: column;
+            padding: 5px;
+            position: relative;
+        }
+
+        .band-card.alert {
+            border: 1px solid var(--neon-pink);
+            box-shadow: inset 0 0 10px rgba(255, 0, 60, 0.2);
+        }
+
+        .band-title {
+            font-size: 10px;
+            color: var(--neon-cyan);
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .sparkline {
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        /* --- DIAGNOSTICS TEXT --- */
+        .diagnostics-panel {
+            grid-area: details;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-yellow);
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            font-size: 12px;
+            border-left: 3px solid var(--neon-cyan);
+            padding-left: 8px;
+        }
+
+        .log-entry.warning {
+            border-left-color: var(--neon-pink);
+            color: var(--neon-pink);
+        }
+
+        /* --- DECORATIONS --- */
+        .corner-deco {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border: 2px solid var(--neon-cyan);
+        }
+
+        .top-left {
+            top: -2px;
+            left: -2px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .top-right {
+            top: -2px;
+            right: -2px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .bottom-left {
+            bottom: -2px;
+            left: -2px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .bottom-right {
+            bottom: -2px;
+            right: -2px;
+            border-left: none;
+            border-top: none;
+        }
+
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-areas:
+                    "header"
+                    "main"
+                    "bands"
+                    "details"
+                    "sidebar";
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 50vh 200px auto auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="cyber-header">
+            <div>
+                <h1 class="glitch-text" style="font-size: 24px;">CYBER-DIAGNOSTIX 2077</h1>
+                <div style="font-size: 12px; color: var(--neon-yellow); letter-spacing: 2px;">MODUŁ ANALIZY SFRA</div>
+            </div>
+            <div style="text-align: right; font-size: 10px; color: #666;">
+                SYSTEM: ONLINE<br>
+                WER: 2.77
+            </div>
+        </header>
+
+        <!-- MAIN CHART -->
+        <section class="main-display">
+            <div class="chart-header">
+                <h3>CHARAKTERYSTYKA CZĘSTOTLIWOŚCIOWA</h3>
+                <span id="cursor-readout" style="color: var(--neon-cyan); font-size: 12px;">Oczekiwanie na
+                    dane...</span>
+            </div>
+            <div id="main-chart"></div>
+            <div class="corner-deco top-left"></div>
+            <div class="corner-deco top-right"></div>
+            <div class="corner-deco bottom-left"></div>
+            <div class="corner-deco bottom-right"></div>
+        </section>
+
+        <!-- SIDEBAR -->
+        <aside class="control-panel">
+            <h3>DANE WEJŚCIOWE</h3>
+            <div class="file-input-wrapper">
+                <label for="sfra-files" class="file-label">
+                    [+] WCZYTAJ DANE .SFRA
+                    <br><span style="font-size: 10px; opacity: 0.7;">(Wybierz L1, L2, L3)</span>
+                </label>
+                <input type="file" id="sfra-files" multiple accept=".xml,.sfra">
+            </div>
+
+            <div id="file-list" style="font-size: 11px; margin-bottom: 20px;">
+                <!-- Files loaded output -->
+            </div>
+
+            <h3 style="color: var(--neon-pink);">OPERACJE</h3>
+            <button class="cyber-btn" onclick="exportReport()">
+                ZAPISZ WYKRES [PNG]
+            </button>
+            <button class="cyber-btn danger" onclick="location.reload()">
+                RESET SYSTEMU
+            </button>
+            <div style="margin-top:auto; font-size: 9px; color: #444;">
+                TRYB LOKALNY. BRAK TRANSMISJI.
+            </div>
+        </aside>
+
+        <!-- BAND ANALYSIS -->
+        <section class="bands-panel">
+            <!-- BAND 1 -->
+            <div class="band-card" id="band-1">
+                <div class="band-title">ZAKRES NISKI (< 2kHz)<br>RDZEŃ / UZIEMIENIE</div>
+                <div id="mini-1" class="sparkline"></div>
+                <div class="corner-deco top-left" style="border-color: var(--neon-yellow)"></div>
+            </div>
+            <!-- BAND 2 -->
+            <div class="band-card" id="band-2">
+                <div class="band-title">ZAKRES ŚREDNI (2-20kHz)<br>UZWOJENIA / KLAMRY</div>
+                <div id="mini-2" class="sparkline"></div>
+            </div>
+            <!-- BAND 3 -->
+            <div class="band-card" id="band-3">
+                <div class="band-title">ZAKRES WYSOKI (20-1MHz)<br>DEFORMACJE</div>
+                <div id="mini-3" class="sparkline"></div>
+            </div>
+            <!-- BAND 4 -->
+            <div class="band-card" id="band-4">
+                <div class="band-title">ZAKRES B.WYS. (> 1MHz)<br>POŁĄCZENIA / EKRANY</div>
+                <div id="mini-4" class="sparkline"></div>
+            </div>
+        </section>
+
+        <!-- DIAGNOSTICS -->
+        <section class="diagnostics-panel">
+            <h3 style="color: var(--neon-yellow);">LOG DIAGNOSTYCZNY</h3>
+            <div id="diagnostic-log" style="margin-top: 10px;">
+                <div class="log-entry">System gotowy. Oczekiwanie na dane...</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // --- STATE MANANGEMENT ---
+        const state = {
+            traces: [], // { name: string, x: [], y: [], type: 'scatter' }
+            bands: [
+                { id: 'mini-1', key: 'low', range: [20, 2000], label: "Low Freq (< 2kHz)" },
+                { id: 'mini-2', key: 'mid', range: [2000, 20000], label: "Mid Freq (2-20kHz)" },
+                { id: 'mini-3', key: 'high', range: [20000, 1000000], label: "High Freq (20k-1M)" },
+                { id: 'mini-4', key: 'vhigh', range: [1000000, 2000000], label: "V. High (> 1M)" }
+            ]
+        };
+
+        // --- EXPERT KNOWLEDGE BASE ---
+        const ExpertRules = {
+            low: {
+                threshold: 2.0, // dB difference to trigger
+                title: "ZAKRES NISKI (< 2 kHz) - Rdzeń / Uziemienie",
+                alerts: [
+                    {
+                        level: "Lekkie odchylenie (> 2dB)",
+                        diagnosis: "Możliwe namagnesowanie rdzenia lub zmiany w obwodzie magnetycznym.",
+                        action: "1. Demagnetyzacja rdzenia.\n2. Powtórzenie testu SFRA."
+                    },
+                    {
+                        level: "Silne odchylenie (> 5dB) lub asymetria",
+                        minDiff: 5.0,
+                        diagnosis: "Podejrzenie problemu z uziemieniem rdzenia (wielopunktowe/brak) lub zwarcia blach.",
+                        action: "1. Sprawdzenie uziemienia rdzenia.\n2. Pomiary prądu magnesującego/strat jałowych."
+                    }
+                ]
+            },
+            mid: {
+                threshold: 3.0,
+                title: "ZAKRES ŚREDNI (2-20 kHz) - Uzwojenia / Klamry",
+                alerts: [
+                    {
+                        level: "Odchylenie (> 3dB)",
+                        diagnosis: "Możliwe rozluźnienie klamr dociskowych, przemieszczenia uzwojeń lub całych kolumn.",
+                        action: "1. Korelacja z pomiarem hałasu i wibracji.\n2. Inspekcja śrub dociskowych jarzem."
+                    }
+                ]
+            },
+            high: {
+                threshold: 3.0,
+                title: "ZAKRES WYSOKI (20k-1 MHz) - Deformacje / Buckling",
+                alerts: [
+                    {
+                        level: "Lokalne zmiany (> 3dB)",
+                        diagnosis: "Podejrzenie deformacji (buckling), pęknięcia dystansów promieniowych lub przemieszczeń osiowych.",
+                        action: "1. Korelacja z historią zwarć (Isc).\n2. Pomiar Zk i reaktancji zwarciowej.\n3. Endoskopia."
+                    }
+                ]
+            },
+            vhigh: {
+                threshold: 4.0,
+                title: "ZAKRES B. WYSOKI (> 1 MHz) - Połączenia / Ekrany",
+                alerts: [
+                    {
+                        level: "Zmiany struktury (> 4dB)",
+                        diagnosis: "Problemy z połączeniami wewnętrznymi, OLTC lub uziemieniem ekranów.",
+                        action: "1. Pomiar rezystancji styków (DRM).\n2. Sprawdzenie ciągłości ekranów (RISO)."
+                    }
+                ]
+            }
+        };
+
+        // --- PLOTLY CONFIG ---
+        const layoutMain = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { t: 20, r: 20, l: 50, b: 40 },
+            showlegend: true,
+            legend: { x: 0.9, y: 1, font: { color: '#e0e6ed' } },
+            xaxis: {
+                type: 'log',
+                title: 'Częstotliwość [Hz]',
+                color: '#00f0ff',
+                gridcolor: '#1a2b3c',
+                zerolinecolor: '#1a2b3c'
+            },
+            yaxis: {
+                title: 'Wielkość [dB]',
+                color: '#00f0ff',
+                gridcolor: '#1a2b3c',
+                zerolinecolor: '#1a2b3c'
+            },
+            font: { family: 'Roboto Mono', color: '#e0e6ed' }
+        };
+
+        const configMain = { responsive: true, displayModeBar: false };
+
+        // Initialize empty charts
+        Plotly.newPlot('main-chart', [], layoutMain, configMain);
+        state.bands.forEach(b => {
+            let layoutMini = {
+                ...layoutMain,
+                margin: { t: 0, r: 0, l: 0, b: 0 },
+                xaxis: { ...layoutMain.xaxis, showticklabels: false, range: [Math.log10(b.range[0]), Math.log10(b.range[1])] },
+                yaxis: { ...layoutMain.yaxis, showticklabels: false },
+                showlegend: false
+            };
+            Plotly.newPlot(b.id, [], layoutMini, configMain);
+        });
+
+        // --- INPUT HANDLER ---
+        document.getElementById('sfra-files').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            const statusDiv = document.getElementById('file-list');
+            statusDiv.innerHTML = "";
+            state.traces = [];
+
+            // Define colors for traces (R, G, B order usually, but using Cyberpunk colors first)
+            const colors = ['#00f0ff', '#fcee0a', '#ff003c', '#9d00ff'];
+
+            let promises = files.map((file, index) => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        const content = evt.target.result;
+                        const trace = parseSFRA(content, file.name, colors[index % colors.length]);
+                        if (trace) state.traces.push(trace);
+                        resolve();
+                    };
+                    reader.readAsText(file);
+
+                    statusDiv.innerHTML += `<div>> BUFFERING: ${file.name}...</div>`;
+                });
+            });
+
+            await Promise.all(promises);
+            updateVisuals();
+        });
+
+        // --- PARSER ---
+        function parseSFRA(xmlString, fileName, color) {
+            try {
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(xmlString, "text/xml");
+                const dataPoints = xmlDoc.getElementsByTagName("d");
+
+                let x = []; // freq
+                let y = []; // mag
+
+                for (let point of dataPoints) {
+                    // format: freq,mag,phase
+                    const parts = point.textContent.split(',');
+                    if (parts.length >= 2) {
+                        const freq = parseFloat(parts[0]);
+                        const mag = parseFloat(parts[1]);
+
+                        if (!isNaN(freq) && !isNaN(mag)) {
+                            x.push(freq);
+                            y.push(mag);
+                        }
+                    }
+                }
+
+                // Sort by frequency just in case
+                // Combine, sort, separate
+                const combined = x.map((f, i) => ({ f, m: y[i] }));
+                combined.sort((a, b) => a.f - b.f);
+
+                return {
+                    name: fileName.replace('.sfra', '').replace('.xml', ''),
+                    x: combined.map(c => c.f),
+                    y: combined.map(c => c.m),
+                    mode: 'lines',
+                    line: { width: 2, color: color },
+                    type: 'scatter'
+                };
+
+            } catch (e) {
+                console.error("Parse Error", e);
+                return null;
+            }
+        }
+
+        // --- UPDATE UI ---
+        function updateVisuals() {
+            // Updated file list
+            document.getElementById('file-list').innerHTML = `<div>> ${state.traces.length} STREAMS UPLINKED.</div>`;
+
+            // Update Main Chart
+            Plotly.react('main-chart', state.traces, layoutMain, configMain);
+
+            // Update Mini Charts & Run Diagnostics
+            const logDiv = document.getElementById('diagnostic-log');
+            logDiv.innerHTML = "";
+            let overallAlert = false;
+
+            state.bands.forEach((band, idx) => {
+                // Update Mini Chart
+                const miniLayout = {
+                    ...layoutMain,
+                    margin: { t: 10, b: 10, l: 10, r: 10 },
+                    xaxis: {
+                        type: 'log',
+                        range: [Math.log10(band.range[0]), Math.log10(band.range[1])],
+                        showgrid: false,
+                        visible: false
+                    },
+                    yaxis: { showgrid: false, visible: false },
+                    showlegend: false,
+                    paper_bgcolor: 'rgba(0,0,0,0)',
+                    plot_bgcolor: 'rgba(0,0,0,0)'
+                };
+
+                Plotly.react(band.id, state.traces, miniLayout, configMain);
+
+                // Run Advanced Logic
+                const maxDiff = calculateMaxDiffInBand(state.traces, band.range[0], band.range[1]);
+                const ruleSet = ExpertRules[band.key];
+
+                const card = document.getElementById(band.id);
+
+                if (maxDiff > ruleSet.threshold) {
+                    card.classList.add('alert');
+
+                    // Determine which specific alert to show
+                    // Find the highest severity rule that matches
+                    let bestAlert = ruleSet.alerts[0]; // Default to first
+                    // Check if there is a higher priority one
+                    for (let alert of ruleSet.alerts) {
+                        if (alert.minDiff && maxDiff >= alert.minDiff) {
+                            bestAlert = alert;
+                        }
+                    }
+
+                    logDiv.innerHTML += `
+                        <div class='log-entry warning'>
+                            <strong style="color: var(--neon-cyan)">[!] DETECTED: ${ruleSet.title}</strong><br>
+                            <span style="opacity: 0.8">Max Diff: ${maxDiff.toFixed(2)} dB</span><br>
+                            <span style="color: var(--neon-yellow)">DIAGNOZA:</span> ${bestAlert.diagnosis}<br>
+                            <span style="color: var(--neon-pink)">ZALECENIA:</span><br>
+                            <pre style="font-family: inherit; margin: 0; white-space: pre-wrap;">${bestAlert.action}</pre>
+                        </div>
+                        <hr style="border-color: #333; border-style: dashed;">
+                    `;
+                    overallAlert = true;
+                } else {
+                    card.classList.remove('alert');
+                }
+            });
+
+            if (!overallAlert && state.traces.length > 0) {
+                logDiv.innerHTML += `<div class='log-entry' style="color: var(--success)">SYSTEM SCAN COMPLETE.<br>INTEGRITY 100%. NO ANOMALIES DETECTED.</div>`;
+            } else if (state.traces.length === 0) {
+                logDiv.innerHTML += `<div class='log-entry'>Waiting for data streams...</div>`;
+            }
+        }
+
+        // --- DIAGNOSTIC HELPERS ---
+        function calculateMaxDiffInBand(traces, minFreq, maxFreq) {
+            if (traces.length < 2) return 0;
+
+            let maxDiff = 0;
+            const refTrace = traces[0]; // Use first trace as reference base
+
+            for (let i = 0; i < refTrace.x.length; i++) {
+                const f = refTrace.x[i];
+                if (f >= minFreq && f <= maxFreq) {
+                    const refVal = refTrace.y[i];
+
+                    // Compare with other traces
+                    for (let t = 1; t < traces.length; t++) {
+                        const otherTrace = traces[t];
+                        // Find matching freq point (approximate)
+                        const matchIdx = otherTrace.x.findIndex(xF => Math.abs(xF - f) < (f * 0.01 + 1.0)); // Tolerance 1% or 1Hz
+
+                        if (matchIdx !== -1) {
+                            const val = otherTrace.y[matchIdx];
+                            const diff = Math.abs(refVal - val);
+                            if (diff > maxDiff) maxDiff = diff;
+                        }
+                    }
+                }
+            }
+            return maxDiff;
+        }
+
+        // --- EXPORT FUNCTION ---
+        async function exportReport() {
+            const gd = document.getElementById('main-chart');
+            if (!gd.data || gd.data.length === 0) return;
+
+            // Create a deep copy of layout to modify for export
+            const exportLayout = JSON.parse(JSON.stringify(gd.layout));
+
+            // Report Style: White background, Black text, Standard grid
+            exportLayout.paper_bgcolor = '#FFFFFF';
+            exportLayout.plot_bgcolor = '#FFFFFF';
+
+            // Remove Legend and Title
+            exportLayout.showlegend = false;
+            exportLayout.title = undefined; // Remove title entirely
+            exportLayout.margin = { t: 20, r: 20, l: 100, b: 100 }; // Increase margins for larger fonts
+
+            // Typography & Axes
+            const axisFont = { size: 28, color: '#000000', family: 'Arial, sans-serif' };
+            const tickFont = { size: 24, color: '#000000', family: 'Arial, sans-serif' };
+
+            // X Axis
+            exportLayout.xaxis.color = '#000000';
+            exportLayout.xaxis.gridcolor = '#aaaaaa'; // Darker grid for visibility
+            exportLayout.xaxis.showline = true; // "Dorysuj osie"
+            exportLayout.xaxis.linewidth = 3;
+            exportLayout.xaxis.mirror = false; // No frame (tylko osie X i Y)
+            exportLayout.xaxis.title.font = axisFont;
+            exportLayout.xaxis.tickfont = tickFont;
+
+            // Y Axis
+            exportLayout.yaxis.color = '#000000';
+            exportLayout.yaxis.gridcolor = '#aaaaaa';
+            exportLayout.yaxis.showline = true;
+            exportLayout.yaxis.linewidth = 3;
+            exportLayout.yaxis.mirror = false; // No frame
+            exportLayout.yaxis.title.font = axisFont;
+            exportLayout.yaxis.tickfont = tickFont;
+
+            // Clone traces to change colors to printable ones (Red, Green, Blue)
+            const exportTraces = gd.data.map((trace, i) => {
+                const newT = JSON.parse(JSON.stringify(trace));
+                // Standard Phase Colors L1(YL), L2(GN), L3(VT) or R/G/B
+                // Let's use standard plot colors: Red, Green, Blue
+                const printColors = ['#cc0000', '#009900', '#0000cc', '#000000'];
+                newT.line.width = 3; // Thicker lines for print
+                newT.line.color = printColors[i % printColors.length];
+                return newT;
+            });
+
+            await Plotly.toImage({ data: exportTraces, layout: exportLayout }, {
+                format: 'png',
+                width: 1920,
+                height: 1080
+            }).then((url) => {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Raport_SFRA_Analiza.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            });
+        }
+    </script>
+</body>
+
+</html>
